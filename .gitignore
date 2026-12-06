@@ -26,7 +26,11 @@ yarn-error.log*
 .env*.local
 .env
 
+# storage (user uploads)
+/storage/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
 
+wiretransfer-cpanel-deploy.zip

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { canManageUpload } from '@/lib/r2-upload-auth';
-import { createSignedUploadUrl } from '@/lib/supabase-storage';
+import { createSignedUploadUrl } from '@/lib/storage';
 import { getStoredTransfer } from '@/lib/r2-transfer-store';
 
 export const runtime = 'nodejs';

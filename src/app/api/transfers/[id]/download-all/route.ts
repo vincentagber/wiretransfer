@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import JSZip from 'jszip';
-import { getStoredTransfer, isPersistentTransferStorageConfigured } from '@/lib/r2-transfer-store';
-import { createSignedDownloadUrl } from '@/lib/supabase-storage';
+import { getStoredTransfer, isPersistentTransferStorageConfigured, recordTransferDownload } from '@/lib/r2-transfer-store';
+import { createSignedDownloadUrl } from '@/lib/storage';
 import { verifyPassword } from '@/lib/crypto';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 
 interface Params {
   params: {
@@ -64,12 +63,7 @@ export async function GET(req: NextRequest, { params }: Params) {
       );
     }
 
-    const supabase = createSupabaseAdminClient();
-    const { data: counted, error: countError } = await supabase.rpc(
-      'record_transfer_download',
-      { p_transfer_id: id }
-    );
-    if (countError) throw countError;
+    const counted = await recordTransferDownload(id);
     if (!counted) {
       return NextResponse.json({ error: 'Transfer has expired.' }, { status: 410 });
     }

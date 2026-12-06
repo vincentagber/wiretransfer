@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { removeObject } from '@/lib/supabase-storage';
+import { removeObject } from '@/lib/storage';
 import { getStoredTransfer, isPersistentTransferStorageConfigured } from '@/lib/r2-transfer-store';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { execute, query } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
@@ -20,17 +20,17 @@ export async function GET(request: Request) {
   try {
     const now = new Date();
     const abandonedBefore = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    const supabase = createSupabaseAdminClient();
-    const { data: expired, error } = await supabase
-      .from('transfers')
-      .select('id')
-      .or(
-        `status.eq.expired,and(status.eq.complete,expires_at.lt.${now.toISOString()}),and(status.eq.uploading,created_at.lt.${abandonedBefore.toISOString()})`
-      )
-      .limit(50);
-    if (error) throw error;
 
-    const transferIds = (expired ?? []).map((transfer) => transfer.id as string);
+    const rows = await query(
+      `SELECT id FROM transfers
+       WHERE status = 'expired'
+          OR (status = 'complete' AND expires_at < ?)
+          OR (status = 'uploading' AND created_at < ?)
+       LIMIT 50`,
+      [now.toISOString(), abandonedBefore.toISOString()]
+    );
+
+    const transferIds = rows.map((row) => String(row.id));
     for (const id of transferIds) {
       const stored = await getStoredTransfer(id);
       if (!stored) continue;
@@ -43,11 +43,7 @@ export async function GET(request: Request) {
         }
       }
 
-      const { error: deleteError } = await supabase
-        .from('transfers')
-        .delete()
-        .eq('id', id);
-      if (deleteError) throw deleteError;
+      await execute(`DELETE FROM transfers WHERE id = ?`, [id]);
     }
 
     return NextResponse.json({ cleaned: transferIds.length });

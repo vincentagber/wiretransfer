@@ -1,6 +1,6 @@
 import PlansClient from './PlansClient';
 import { getPlanForUser } from '@/lib/billing';
-import { getAuthenticatedUser } from '@/lib/supabase/server';
+import { getAuthenticatedUser } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 

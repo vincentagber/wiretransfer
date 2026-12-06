@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAuthenticatedUser } from '@/lib/supabase/server';
+import { getAuthenticatedUser } from '@/lib/auth';
 import { getPlanForUser } from '@/lib/billing';
 
 export const runtime = 'nodejs';

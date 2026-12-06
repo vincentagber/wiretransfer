@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
 import { calculateExpiryDate, formatExpiryLabel } from '@/lib/formatters';
 import { canManageUpload } from '@/lib/r2-upload-auth';
-import { objectExists } from '@/lib/supabase-storage';
-import { getStoredTransfer } from '@/lib/r2-transfer-store';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { objectExists } from '@/lib/storage';
+import { getStoredTransfer, getTransferFileStatuses, updateTransferFileStatus, updateTransferStatus } from '@/lib/r2-transfer-store';
 
 export const runtime = 'nodejs';
 
@@ -63,7 +62,6 @@ export async function POST(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: 'One or more file uploads are incomplete.' }, { status: 400 });
     }
 
-    const supabase = createSupabaseAdminClient();
     for (const file of uploadFiles.filter((candidate) => candidate.status === 'uploading')) {
       const exists = await objectExists(file.object_key);
       if (!exists) {
@@ -73,29 +71,16 @@ export async function POST(request: Request, { params }: RouteContext) {
         );
       }
 
-      const { error } = await supabase
-        .from('transfer_files')
-        .update({ status: 'complete' })
-        .eq('id', file.id);
-      if (error) throw error;
+      await updateTransferFileStatus(file.id, 'complete');
     }
 
-    const { data: fileStatuses, error: fileStatusError } = await supabase
-      .from('transfer_files')
-      .select('status')
-      .eq('transfer_id', params.id);
-    if (fileStatusError) throw fileStatusError;
-    if (!fileStatuses?.every((file) => file.status === 'complete')) {
+    const fileStatuses = await getTransferFileStatuses(params.id);
+    if (!fileStatuses.every((status) => status === 'complete')) {
       return NextResponse.json({ error: 'One or more file uploads are incomplete.' }, { status: 409 });
     }
 
     const expiresAt = calculateExpiryDate(stored.transfer.expires_in).toISOString();
-    const { error: transferError } = await supabase
-      .from('transfers')
-      .update({ status: 'complete', expires_at: expiresAt })
-      .eq('id', params.id)
-      .eq('status', 'uploading');
-    if (transferError) throw transferError;
+    await updateTransferStatus(params.id, 'complete', expiresAt, 'uploading');
 
     return NextResponse.json({
       id: stored.transfer.id,

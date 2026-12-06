@@ -3,9 +3,9 @@ import { calculateExpiryDate } from '@/lib/formatters';
 import { validateTransferFiles } from '@/lib/file-utils';
 import { getPlanForUser } from '@/lib/billing';
 import { createUploadToken, createTransferFileId, createTransferId, hashUploadToken } from '@/lib/r2';
-import { isSupabaseStorageConfigured, createSignedUploadUrl } from '@/lib/supabase-storage';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { getAuthenticatedUser } from '@/lib/supabase/server';
+import { createSignedUploadUrl } from '@/lib/storage';
+import { insertTransfer, insertTransferFile, isPersistentTransferStorageConfigured } from '@/lib/r2-transfer-store';
+import { getAuthenticatedUser } from '@/lib/auth';
 import { hashPassword } from '@/lib/crypto';
 import type { ExpiryOption } from '@/lib/types';
 
@@ -55,8 +55,8 @@ function parseUploadFiles(value: unknown): UploadFileInput[] | null {
 
 export async function POST(request: Request) {
   try {
-    if (!isSupabaseStorageConfigured()) {
-      return NextResponse.json({ error: 'Large-file storage is not configured.' }, { status: 503 });
+    if (!isPersistentTransferStorageConfigured()) {
+      return NextResponse.json({ error: 'Storage is not configured.' }, { status: 503 });
     }
 
     const body: unknown = await request.json();
@@ -103,8 +103,8 @@ export async function POST(request: Request) {
     const uploadTokenHash = hashUploadToken(uploadToken);
     const passwordHash = password ? await hashPassword(password) : null;
     const totalSize = files.reduce((total, file) => total + file.size, 0);
-    const supabase = createSupabaseAdminClient();
-    const { error: transferError } = await supabase.from('transfers').insert({
+
+    await insertTransfer({
       id,
       owner_id: user?.id ?? null,
       upload_token_hash: uploadTokenHash,
@@ -115,7 +115,6 @@ export async function POST(request: Request) {
       file_count: files.length,
       password_hash: passwordHash,
     });
-    if (transferError) throw transferError;
 
     const uploadFiles = [];
     for (const file of files) {
@@ -125,7 +124,7 @@ export async function POST(request: Request) {
       const { url: uploadUrl } = await createSignedUploadUrl(objectKey);
 
       const status = file.size === 0 ? 'complete' : 'uploading';
-      const { error } = await supabase.from('transfer_files').insert({
+      await insertTransferFile({
         id: fileId,
         transfer_id: id,
         object_key: objectKey,
@@ -135,7 +134,6 @@ export async function POST(request: Request) {
         content_type: file.type,
         status,
       });
-      if (error) throw error;
 
       if (file.size === 0) {
         await fetch(uploadUrl, {

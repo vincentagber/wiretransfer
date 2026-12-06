@@ -1,6 +1,6 @@
 import { BachsWebhookError, webhooks, type WebhookEvent } from '@bachs/sdk';
 import { NextRequest, NextResponse } from 'next/server';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { execute, queryOne } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
@@ -79,21 +79,54 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const supabase = createSupabaseAdminClient();
-    const { error } = await supabase.rpc('apply_bachs_subscription_event', {
-      p_event_id: event.id,
-      p_event_type: event.type,
-      p_event_created_at: event.created_at,
-      p_user_id: subscription.userId,
-      p_subscription_id: subscription.subscriptionId,
-      p_customer_id: subscription.customerId,
-      p_product_id: subscription.productId,
-      p_status: subscription.status,
-      p_current_period_end: subscription.currentPeriodEnd,
-      p_cancel_at_period_end: subscription.cancelAtPeriodEnd,
-    });
+    // Record the webhook event (idempotent)
+    const existing = await queryOne(
+      `SELECT event_id FROM billing_webhook_events WHERE event_id = ? LIMIT 1`,
+      [event.id]
+    );
+    if (existing) {
+      return NextResponse.json({ received: true });
+    }
 
-    if (error) throw error;
+    await execute(
+      `INSERT INTO billing_webhook_events (event_id, event_type, event_created_at, processed_at)
+       VALUES (?, ?, ?, NOW())`,
+      [event.id, event.type, event.created_at]
+    );
+
+    // Upsert subscription only if the new event is newer
+    const current = await queryOne(
+      `SELECT event_created_at FROM subscriptions WHERE user_id = ? LIMIT 1`,
+      [subscription.userId]
+    );
+
+    if (current && new Date(String(current.event_created_at)) >= new Date(event.created_at)) {
+      return NextResponse.json({ received: true });
+    }
+
+    await execute(
+      `INSERT INTO subscriptions (user_id, bachs_customer_id, bachs_subscription_id, bachs_product_id, status, current_period_end, cancel_at_period_end, event_created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+         bachs_customer_id = VALUES(bachs_customer_id),
+         bachs_subscription_id = VALUES(bachs_subscription_id),
+         bachs_product_id = VALUES(bachs_product_id),
+         status = VALUES(status),
+         current_period_end = VALUES(current_period_end),
+         cancel_at_period_end = VALUES(cancel_at_period_end),
+         event_created_at = VALUES(event_created_at)`,
+      [
+        subscription.userId,
+        subscription.customerId,
+        subscription.subscriptionId,
+        subscription.productId,
+        subscription.status,
+        subscription.currentPeriodEnd,
+        subscription.cancelAtPeriodEnd ? 1 : 0,
+        event.created_at,
+      ]
+    );
+
     return NextResponse.json({ received: true });
   } catch (error) {
     console.error('Unable to persist Bachs subscription event:', error);

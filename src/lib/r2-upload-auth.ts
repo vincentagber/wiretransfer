@@ -1,4 +1,4 @@
-import { getAuthenticatedUser } from './supabase/server';
+import { getAuthenticatedUser } from './auth';
 import { verifyUploadToken } from './r2';
 import type { StoredTransfer } from './r2-transfer-store';
 

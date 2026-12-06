@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { validateTransferFiles } from '@/lib/file-utils';
 import { getPlanForUser } from '@/lib/billing';
 import { createTransferFileId, createTransferId, hashUploadToken } from '@/lib/r2';
-import { uploadFile } from '@/lib/supabase-storage';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { getAuthenticatedUser } from '@/lib/supabase/server';
+import { uploadFile } from '@/lib/storage';
+import { insertTransfer, insertTransferFile } from '@/lib/r2-transfer-store';
+import { getAuthenticatedUser } from '@/lib/auth';
 import { hashPassword } from '@/lib/crypto';
 import type { ExpiryOption } from '@/lib/types';
 import type { CreateTransferPayload } from '@/lib/types';
@@ -100,9 +100,8 @@ export async function POST(req: NextRequest) {
     const uploadTokenHash = hashUploadToken(createTransferId());
     const passwordHash = password ? await hashPassword(password) : null;
     const totalSize = files.reduce((total, file) => total + file.size, 0);
-    const supabase = createSupabaseAdminClient();
 
-    const { error: transferError } = await supabase.from('transfers').insert({
+    await insertTransfer({
       id,
       owner_id: user?.id ?? null,
       upload_token_hash: uploadTokenHash,
@@ -113,7 +112,6 @@ export async function POST(req: NextRequest) {
       file_count: files.length,
       password_hash: passwordHash,
     });
-    if (transferError) throw transferError;
 
     for (const file of files) {
       const fileId = createTransferFileId();
@@ -122,7 +120,7 @@ export async function POST(req: NextRequest) {
 
       await uploadFile(objectKey, buffer as unknown as Uint8Array, file.type);
 
-      const { error } = await supabase.from('transfer_files').insert({
+      await insertTransferFile({
         id: fileId,
         transfer_id: id,
         object_key: objectKey,
@@ -132,7 +130,6 @@ export async function POST(req: NextRequest) {
         content_type: file.type,
         status: 'complete',
       });
-      if (error) throw error;
     }
 
     const { formatExpiryLabel } = await import('@/lib/formatters');

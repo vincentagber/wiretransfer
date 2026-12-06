@@ -1,16 +1,14 @@
-import { createSupabaseAdminClient } from './supabase/admin';
+import { queryOne } from './db';
 import { hasActiveSubscription, PlanId } from './plans';
 
 export async function getPlanForUser(userId: string | null): Promise<PlanId> {
   if (!userId) return 'free';
 
-  const supabase = createSupabaseAdminClient();
-  const { data, error } = await supabase
-    .from('subscriptions')
-    .select('status')
-    .eq('user_id', userId)
-    .maybeSingle();
+  const row = await queryOne(
+    `SELECT status FROM subscriptions WHERE user_id = ? ORDER BY event_created_at DESC LIMIT 1`,
+    [userId]
+  );
 
-  if (error) throw error;
-  return hasActiveSubscription(data?.status) ? 'pro' : 'free';
+  if (!row) return 'free';
+  return hasActiveSubscription(String(row.status)) ? 'pro' : 'free';
 }

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSignedDownloadUrl } from '@/lib/supabase-storage';
+import { createSignedDownloadUrl } from '@/lib/storage';
 import { verifyPassword } from '@/lib/crypto';
-import { getStoredTransfer, isPersistentTransferStorageConfigured } from '@/lib/r2-transfer-store';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { getStoredTransfer, isPersistentTransferStorageConfigured, recordTransferDownload } from '@/lib/r2-transfer-store';
 
 interface Params {
   params: {
@@ -49,12 +48,7 @@ export async function GET(req: NextRequest, { params }: Params) {
       return NextResponse.json({ error: 'File not found.' }, { status: 404 });
     }
 
-    const supabase = createSupabaseAdminClient();
-    const { data: counted, error: countError } = await supabase.rpc(
-      'record_transfer_download',
-      { p_transfer_id: id }
-    );
-    if (countError) throw countError;
+    const counted = await recordTransferDownload(id);
     if (!counted) {
       return NextResponse.json({ error: 'Transfer has expired.' }, { status: 410 });
     }

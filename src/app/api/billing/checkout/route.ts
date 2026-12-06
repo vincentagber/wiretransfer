@@ -1,6 +1,6 @@
 import { Bachs } from '@bachs/sdk';
 import { NextRequest, NextResponse } from 'next/server';
-import { getAuthenticatedUser } from '@/lib/supabase/server';
+import { getAuthenticatedUser } from '@/lib/auth';
 import { getPlan } from '@/lib/plans';
 import {
   BACHS_CURRENCIES,
@@ -43,9 +43,6 @@ export async function POST(request: NextRequest) {
 
     const plan = getPlan('pro');
 
-    // Recurring subscriptions are primarily supported on USD cards via Bachs.
-    // Local currencies are reserved for one-time payments unless Bachs confirms
-    // additional recurring currencies for the account.
     const currency: BachsCurrencyCode =
       type === 'subscription' ? DEFAULT_RECURRING_CURRENCY : (isSupportedCurrency(body.currency) ? body.currency : DEFAULT_RECURRING_CURRENCY);
 
@@ -67,7 +64,7 @@ export async function POST(request: NextRequest) {
     const checkout = await bachs.checkoutSessions.create(
       {
         product_cart: [{ product_id: productId, quantity: 1 }],
-        customer: { email: user.email, name: user.user_metadata.full_name ?? user.email },
+        customer: { email: user.email, name: user.email },
         billing_currency: currency,
         metadata: {
           user_id: user.id,

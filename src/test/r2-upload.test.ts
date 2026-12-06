@@ -8,7 +8,7 @@ function jsonResponse(body: unknown) {
   };
 }
 
-describe('Supabase signed URL upload', () => {
+describe('signed URL upload', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -54,7 +54,7 @@ describe('Supabase signed URL upload', () => {
               name: 'sample.bin',
               size: 5,
               type: 'application/octet-stream',
-              uploadUrl: 'https://supabase.example/upload/file_example',
+              uploadUrl: 'https://storage.example/upload/file_example',
             },
           ],
         });
