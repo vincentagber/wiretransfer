@@ -18,6 +18,7 @@ import FileIconBadge from './FileIconBadge';
 import { TransferMetadataResponse } from '@/lib/types';
 import { formatBytes, formatTimeRemaining } from '@/lib/formatters';
 import Link from 'next/link';
+import { apiUrl } from '@/lib/api-url';
 
 interface RecipientCardProps {
   transferId: string;
@@ -48,7 +49,7 @@ export default function RecipientCard({ transferId }: RecipientCardProps) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/transfers/${transferId}`);
+      const res = await fetch(apiUrl(`/api/transfers/${transferId}`));
       if (!res.ok) {
         const errData = await res.json();
         throw new Error(errData.error || 'Transfer not found or has expired');
@@ -77,7 +78,7 @@ export default function RecipientCard({ transferId }: RecipientCardProps) {
     setError(null);
 
     try {
-      const res = await fetch(`/api/transfers/${transferId}`, {
+      const res = await fetch(apiUrl(`/api/transfers/${transferId}`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: password.trim() }),
@@ -99,9 +100,8 @@ export default function RecipientCard({ transferId }: RecipientCardProps) {
 
   const handleDownloadFile = (fileId: string) => {
     setError(null);
-    const downloadUrl = `/api/transfers/${transferId}/download/${fileId}${
-      password ? `?pwd=${encodeURIComponent(password)}` : ''
-    }`;
+    const path = `/api/transfers/${transferId}/download/${fileId}${password ? `?pwd=${encodeURIComponent(password)}` : ''}`;
+    const downloadUrl = apiUrl(path);
     const link = document.createElement('a');
     link.href = downloadUrl;
     link.target = '_blank';
@@ -117,9 +117,8 @@ export default function RecipientCard({ transferId }: RecipientCardProps) {
     setError(null);
 
     try {
-      const downloadUrl = `/api/transfers/${transferId}/download-all${
-        password ? `?pwd=${encodeURIComponent(password)}` : ''
-      }`;
+      const path = `/api/transfers/${transferId}/download-all${password ? `?pwd=${encodeURIComponent(password)}` : ''}`;
+      const downloadUrl = apiUrl(path);
 
       const res = await fetch(downloadUrl);
       if (!res.ok) {

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Loader2, RotateCw } from 'lucide-react';
+import { apiUrl } from '@/lib/api-url';
 
 export default function BillingCompleteClient() {
   const [isChecking, setIsChecking] = useState(true);
@@ -13,7 +14,7 @@ export default function BillingCompleteClient() {
     setIsChecking(true);
     setErrorMessage(null);
     try {
-      const response = await fetch('/api/billing/status', { cache: 'no-store' });
+      const response = await fetch(apiUrl('/api/billing/status'), { cache: 'no-store' });
       const data: { plan?: string; error?: string } = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not verify your subscription.');
       setIsPro(data.plan === 'pro');

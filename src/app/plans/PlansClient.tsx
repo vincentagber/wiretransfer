@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Check, Crown, CreditCard, Loader2 } from 'lucide-react';
 import { formatBytes } from '@/lib/formatters';
 import type { BachsCurrencyCode } from '@/lib/currencies';
+import { apiUrl } from '@/lib/api-url';
 import {
   BACHS_CURRENCIES,
   DEFAULT_RECURRING_CURRENCY,
@@ -43,7 +44,7 @@ export default function PlansClient({
     setIsStartingCheckout(true);
     setErrorMessage(null);
     try {
-      const response = await fetch('/api/billing/checkout', {
+      const response = await fetch(apiUrl('/api/billing/checkout'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ plan: 'pro', type, currency }),

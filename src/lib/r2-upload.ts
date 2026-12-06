@@ -1,5 +1,6 @@
 import type { ExpiryOption } from './types';
 import type { CreateTransferResponse, UploadProgressState } from './upload';
+import { apiUrl } from './api-url';
 
 interface PreparedFile {
   id: string;
@@ -102,8 +103,7 @@ export async function uploadR2Transfer(
   const { signal, onProgress } = options;
   const totalBytes = files.reduce((total, file) => total + file.size, 0);
   const prepared = await postJson<PreparedTransfer>(
-    '/api/transfers/prepare',
-    {
+    apiUrl('/api/transfers/prepare'),    {
       files: files.map((file) => ({
         name: file.name,
         size: file.size,
@@ -146,7 +146,7 @@ export async function uploadR2Transfer(
 
   reportProgress('processing');
   const result = await postJson<CreateTransferResponse>(
-    `/api/transfers/${prepared.id}/complete`,
+    apiUrl(`/api/transfers/${prepared.id}/complete`),
     {
       files: prepared.files.map((file) => ({ id: file.id })),
     },

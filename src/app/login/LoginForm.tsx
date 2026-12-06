@@ -4,6 +4,7 @@ import React, { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Mail, Loader2, Lock } from 'lucide-react';
+import { apiUrl } from '@/lib/api-url';
 
 interface LoginFormProps {
   nextPath: string;
@@ -24,7 +25,7 @@ export default function LoginForm({ nextPath, authError }: LoginFormProps) {
     setIsSending(true);
 
     try {
-      const response = await fetch('/api/auth/login', {
+      const response = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), password }),

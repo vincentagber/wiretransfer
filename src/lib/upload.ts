@@ -1,4 +1,5 @@
 import { CreateTransferPayload } from './types';
+import { apiUrl } from './api-url';
 
 export type UploadPhase = 'reading' | 'uploading' | 'processing' | 'complete';
 
@@ -89,7 +90,7 @@ export function uploadTransferWithProgress(
     signal?: AbortSignal;
   } = {}
 ): Promise<CreateTransferResponse> {
-  const { endpoint = '/api/transfers', onProgress, signal } = options;
+  const { endpoint = apiUrl('/api/transfers'), onProgress, signal } = options;
 
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {

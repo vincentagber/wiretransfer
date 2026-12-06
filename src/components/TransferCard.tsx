@@ -25,6 +25,7 @@ import { MAX_FREE_FILE_SIZE_BYTES, validateTransferFiles } from '@/lib/file-util
 import { copyTextToClipboard } from '@/lib/clipboard';
 import type { UploadProgressState } from '@/lib/upload';
 import { uploadR2Transfer } from '@/lib/r2-upload';
+import { apiUrl } from '@/lib/api-url';
 import type { PlanId } from '@/lib/plans';
 import { PLANS } from '@/lib/plans';
 
@@ -107,7 +108,7 @@ export default function TransferCard() {
   }, []);
 
   const refreshPlan = async (): Promise<PlanId> => {
-    const response = await fetch('/api/billing/status');
+    const response = await fetch(apiUrl('/api/billing/status'));
     const data: { plan?: PlanId; error?: string } = await response.json();
     if (!response.ok || (data.plan !== 'free' && data.plan !== 'pro')) {
       throw new Error(data.error || 'Could not verify your plan.');
@@ -121,7 +122,7 @@ export default function TransferCard() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/billing/status')
+    fetch(apiUrl('/api/billing/status'))
       .then(async (response) => {
         const data: { plan?: PlanId } = await response.json();
         if (active && response.ok && (data.plan === 'free' || data.plan === 'pro')) {
