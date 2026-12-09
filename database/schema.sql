@@ -1,3 +1,24 @@
+-- ============================================================
+-- PROJECT: WireTransfer
+--
+-- ORIGINAL AUTHOR: Vincent Agber
+-- GITHUB: https://github.com/vincentagber
+-- REPOSITORY: https://github.com/vincentagber/wiretransfer
+--
+-- COPYRIGHT: © 2026 Vincent Agber
+-- ALL RIGHTS RESERVED.
+--
+-- This software is the intellectual property of Vincent Agber.
+--
+-- Unauthorized reproduction, redistribution, or modification
+-- of this software is prohibited except as expressly permitted
+-- by the applicable licence or written authorization.
+--
+-- For licensing and modification permissions, contact:
+-- vincentagber74@gmail.com
+--
+-- ============================================================
+--
 -- MySQL schema for WireTransfer (cPanel / MySQL 8.0+)
 -- Run this in your cPanel MySQL database or phpMyAdmin
 

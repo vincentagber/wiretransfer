@@ -148,4 +148,36 @@ pnpm test
 
 ## 📄 License
 
-MIT License. Free for personal and commercial use.
+WireTransfer is proprietary software. All rights reserved.
+See [LICENSE](./LICENSE) for full terms.
+
+This software is the intellectual property of Vincent Agber.
+Unauthorized reproduction, redistribution, or modification is
+prohibited except as permitted by the applicable licence or with
+written authorization from the copyright owner.
+
+For licensing, modification permissions, or redistribution
+requests, contact: vincentagber74@gmail.com
+
+---
+
+## Developer & Intellectual Property
+
+Originally designed, developed and authored by:
+
+**Vincent Agber**
+
+Original GitHub Repository:
+https://github.com/vincentagber/wiretransfer
+
+Copyright © 2026 Vincent Agber.
+All Rights Reserved.
+
+This project is protected by its applicable
+software licence and intellectual property rights.
+
+For authorized modifications, commercial
+licensing, or redistribution permissions,
+contact the original developer.
+
+**Original Developer: Vincent Agber**
